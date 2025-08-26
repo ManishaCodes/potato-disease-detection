@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Potato Disease Detector</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🌱 Potato Disease Detector</h1>
+        <p>Upload a potato leaf image to detect its health status</p>
+
+        <div class="upload-box">
+            <input type="file" id="imageUpload" accept="image/*">
+            <button id="predictBtn">Predict Disease</button>
+        </div>
+
+        <div class="preview">
+            <img id="previewImage" src="" alt="Image Preview" />
+        </div>
+
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        const backendURL = "http://127.0.0.1:8000/predict";
+
+        const imageUpload = document.getElementById("imageUpload");
+        const previewImage = document.getElementById("previewImage");
+        const predictBtn = document.getElementById("predictBtn");
+        const resultDiv = document.getElementById("result");
+
+        imageUpload.addEventListener("change", (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                previewImage.src = URL.createObjectURL(file);
+                previewImage.style.display = "block";
+            }
+        });
+
+        predictBtn.addEventListener("click", async () => {
+            const file = imageUpload.files[0];
+            if (!file) {
+                alert("Please select an image!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            resultDiv.innerHTML = "<p>Predicting...</p>";
+
+            try {
+                const response = await fetch(backendURL, {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (data.error) {
+                    resultDiv.innerHTML = `<p class='error'>Error: ${data.error}</p>`;
+                } else {
+                    resultDiv.innerHTML = `
+                        <h2>Result: ${data.class}</h2>
+                        <p>Confidence: ${(data.confidence * 100).toFixed(2)}%</p>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class='error'>Error: Could not connect to backend.</p>`;
+            }
+        });
+    </script>
+</body>
+</html>
